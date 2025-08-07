@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BusGo - Online Bus Booking</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .seat {
+            transition: all 0.3s ease;
+        }
+        .seat.available:hover {
+            transform: scale(1.1);
+        }
+        .seat.selected {
+            background-color: #10b981;
+            color: white;
+        }
+        .seat.booked {
+            background-color: #ef4444;
+            color: white;
+            cursor: not-allowed;
+        }
+        .seat.available {
+            background-color: #f3f4f6;
+            border: 2px solid #d1d5db;
+            cursor: pointer;
+        }
+        .step-indicator {
+            transition: all 0.3s ease;
+        }
+        .step-indicator.active {
+            background-color: #3b82f6;
+            color: white;
+        }
+        .step-indicator.completed {
+            background-color: #10b981;
+            color: white;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-blue-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <div class="bg-white text-blue-600 rounded-full p-2">
+                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/>
+                            <path d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zM14 7a1 1 0 00-1 1v6.05A2.5 2.5 0 0115.95 16H17a1 1 0 001-1V8a1 1 0 00-1-1h-3z"/>
+                        </svg>
+                    </div>
+                    <h1 class="text-2xl font-bold">BusGo</h1>
+                </div>
+                <nav class="hidden md:flex space-x-6">
+                    <a href="#" class="hover:text-blue-200">Home</a>
+                    <a href="#" class="hover:text-blue-200">My Bookings</a>
+                    <a href="#" class="hover:text-blue-200">Help</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Progress Steps -->
+    <div class="bg-white shadow-sm border-b">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-center space-x-8">
+                <div class="flex items-center">
+                    <div id="step1" class="step-indicator active w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold">1</div>
+                    <span class="ml-2 text-sm font-medium">Search</span>
+                </div>
+                <div class="w-12 h-0.5 bg-gray-300"></div>
+                <div class="flex items-center">
+                    <div id="step2" class="step-indicator w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-gray-300">2</div>
+                    <span class="ml-2 text-sm font-medium">Select Seats</span>
+                </div>
+                <div class="w-12 h-0.5 bg-gray-300"></div>
+                <div class="flex items-center">
+                    <div id="step3" class="step-indicator w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-gray-300">3</div>
+                    <span class="ml-2 text-sm font-medium">Passenger Details</span>
+                </div>
+                <div class="w-12 h-0.5 bg-gray-300"></div>
+                <div class="flex items-center">
+                    <div id="step4" class="step-indicator w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-gray-300">4</div>
+                    <span class="ml-2 text-sm font-medium">Payment</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mx-auto px-4 py-8">
+        <!-- Step 1: Search Form -->
+        <div id="searchStep" class="fade-in">
+            <div class="bg-white rounded-lg shadow-lg p-8 max-w-4xl mx-auto">
+                <h2 class="text-3xl font-bold text-center mb-8 text-gray-800">Find Your Perfect Journey</h2>
+                
+                <form id="searchForm" class="space-y-6">
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">From</label>
+                            <select id="fromCity" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                                <option value="">Select departure city</option>
+                                <option value="New York">New York</option>
+                                <option value="Los Angeles">Los Angeles</option>
+                                <option value="Chicago">Chicago</option>
+                                <option value="Houston">Houston</option>
+                                <option value="Phoenix">Phoenix</option>
+                                <option value="Philadelphia">Philadelphia</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">To</label>
+                            <select id="toCity" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                                <option value="">Select destination city</option>
+                                <option value="New York">New York</option>
+                                <option value="Los Angeles">Los Angeles</option>
+                                <option value="Chicago">Chicago</option>
+                                <option value="Houston">Houston</option>
+                                <option value="Phoenix">Phoenix</option>
+                                <option value="Philadelphia">Philadelphia</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Departure Date</label>
+                            <input type="date" id="departureDate" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Passengers</label>
+                            <select id="passengers" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="1">1 Passenger</option>
+                                <option value="2">2 Passengers</option>
+                                <option value="3">3 Passengers</option>
+                                <option value="4">4 Passengers</option>
+                                <option value="5">5 Passengers</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center">
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg transition duration-300 transform hover:scale-105">
+                            Search Buses
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Step 2: Bus Results -->
+        <div id="resultsStep" class="hidden fade-in">
+            <div class="bg-white rounded-lg shadow-lg p-6 max-w-6xl mx-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Available Buses</h2>
+                    <button onclick="goToStep(1)" class="text-blue-600 hover:text-blue-800 font-medium">← Modify Search</button>
+                </div>
+                
+                <div id="busResults" class="space-y-4">
+                    <!-- Bus results will be populated here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 3: Seat Selection -->
+        <div id="seatStep" class="hidden fade-in">
+            <div class="bg-white rounded-lg shadow-lg p-6 max-w-4xl mx-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Select Your Seats</h2>
+                    <button onclick="goToStep(2)" class="text-blue-600 hover:text-blue-800 font-medium">← Back to Buses</button>
+                </div>
+                
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <div class="bg-gray-100 p-6 rounded-lg">
+                            <h3 class="font-bold mb-4 text-center">Bus Layout</h3>
+                            <div class="mb-4">
+                                <div class="flex justify-center mb-2">
+                                    <div class="bg-gray-800 text-white px-4 py-2 rounded text-sm">Driver</div>
+                                </div>
+                                <div id="seatMap" class="grid grid-cols-4 gap-2">
+                                    <!-- Seats will be generated here -->
+                                </div>
+                            </div>
+                            <div class="flex justify-center space-x-4 text-sm">
+                                <div class="flex items-center">
+                                    <div class="w-4 h-4 bg-gray-200 border-2 border-gray-300 rounded mr-2"></div>
+                                    <span>Available</span>
+                                </div>
+                                <div class="flex items-center">
+                                    <div class="w-4 h-4 bg-green-500 rounded mr-2"></div>
+                                    <span>Selected</span>
+                                </div>
+                                <div class="flex items-center">
+                                    <div class="w-4 h-4 bg-red-500 rounded mr-2"></div>
+                                    <span>Booked</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <div class="bg-blue-50 p-6 rounded-lg">
+                            <h3 class="font-bold mb-4">Booking Summary</h3>
+                            <div id="selectedSeats" class="mb-4">
+                                <p class="text-gray-600">No seats selected</p>
+                            </div>
+                            <div class="border-t pt-4">
+                                <div class="flex justify-between mb-2">
+                                    <span>Base Fare:</span>
+                                    <span id="baseFare">$0</span>
+                                </div>
+                                <div class="flex justify-between mb-2">
+                                    <span>Taxes & Fees:</span>
+                                    <span id="taxes">$0</span>
+                                </div>
+                                <div class="flex justify-between font-bold text-lg border-t pt-2">
+                                    <span>Total:</span>
+                                    <span id="totalFare">$0</span>
+                                </div>
+                            </div>
+                            <button id="proceedToDetails" onclick="goToStep(4)" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg mt-4 disabled:bg-gray-400 disabled:cursor-not-allowed" disabled>
+                                Proceed to Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 4: Passenger Details -->
+        <div id="detailsStep" class="hidden fade-in">
+            <div class="bg-white rounded-lg shadow-lg p-6 max-w-4xl mx-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Passenger Details</h2>
+                    <button onclick="goToStep(3)" class="text-blue-600 hover:text-blue-800 font-medium">← Back to Seats</button>
+                </div>
+                
+                <form id="passengerForm" class="space-y-6">
+                    <div id="passengerForms">
+                        <!-- Passenger forms will be generated here -->
+                    </div>
+                    
+                    <div class="bg-gray-50 p-6 rounded-lg">
+                        <h3 class="font-bold mb-4">Contact Information</h3>
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                                <input type="email" id="contactEmail" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Phone</label>
+                                <input type="tel" id="contactPhone" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center">
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg transition duration-300">
+                            Proceed to Payment
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Step 5: Payment -->
+        <div id="paymentStep" class="hidden fade-in">
+            <div class="bg-white rounded-lg shadow-lg p-6 max-w-4xl mx-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Payment</h2>
+                    <button onclick="goToStep(4)" class="text-blue-600 hover:text-blue-800 font-medium">← Back to Details</button>
+                </div>
+                
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="font-bold mb-4">Payment Method</h3>
+                        <div class="space-y-4">
+                            <label class="flex items-center p-4 border rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="radio" name="paymentMethod" value="card" class="mr-3" checked>
+                                <div class="flex items-center">
+                                    <svg class="w-6 h-6 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4zM18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z"/>
+                                    </svg>
+                                    <span>Credit/Debit Card</span>
+                                </div>
+                            </label>
+                            
+                            <label class="flex items-center p-4 border rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="radio" name="paymentMethod" value="paypal" class="mr-3">
+                                <div class="flex items-center">
+                                    <svg class="w-6 h-6 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                        <path d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4zm0 2h12v8H4V6z"/>
+                                    </svg>
+                                    <span>PayPal</span>
+                                </div>
+                            </label>
+                        </div>
+                        
+                        <div id="cardForm" class="mt-6 space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Card Number</label>
+                                <input type="text" placeholder="1234 5678 9012 3456" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Expiry Date</label>
+                                    <input type="text" placeholder="MM/YY" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">CVV</label>
+                                    <input type="text" placeholder="123" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Cardholder Name</label>
+                                <input type="text" placeholder="John Doe" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <div class="bg-blue-50 p-6 rounded-lg">
+                            <h3 class="font-bold mb-4">Booking Summary</h3>
+                            <div id="finalSummary" class="space-y-2 text-sm">
+                                <!-- Final summary will be populated here -->
+                            </div>
+                            <div class="border-t pt-4 mt-4">
+                                <div class="flex justify-between font-bold text-lg">
+                                    <span>Total Amount:</span>
+                                    <span id="finalTotal">$0</span>
+                                </div>
+                            </div>
+                            <button onclick="processPayment()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg mt-4 transition duration-300">
+                                Complete Payment
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Success Message -->
+        <div id="successStep" class="hidden fade-in">
+            <div class="bg-white rounded-lg shadow-lg p-8 max-w-2xl mx-auto text-center">
+                <div class="mb-6">
+                    <div class="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
+                        <svg class="w-8 h-8 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                    </div>
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">Booking Confirmed!</h2>
+                    <p class="text-gray-600">Your bus ticket has been booked successfully.</p>
+                </div>
+                
+                <div class="bg-gray-50 p-6 rounded-lg mb-6">
+                    <h3 class="font-bold mb-4">Booking Details</h3>
+                    <div id="bookingConfirmation" class="text-left space-y-2">
+                        <!-- Booking confirmation details will be populated here -->
+                    </div>
+                </div>
+                
+                <div class="space-x-4">
+                    <button onclick="downloadTicket()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg">
+                        Download Ticket
+                    </button>
+                    <button onclick="startNewBooking()" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-6 rounded-lg">
+                        New Booking
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        let selectedBus = null;
+        let selectedSeats = [];
+        let bookingData = {};
+
+        // Sample bus data
+        const buses = [
+            {
+                id: 1,
+                operator: "Express Lines",
+                type: "AC Sleeper",
+                departure: "06:00 AM",
+                arrival: "02:00 PM",
+                duration: "8h 00m",
+                price: 45,
+                rating: 4.5,
+                amenities: ["WiFi", "Charging Port", "Blanket", "Water"]
+            },
+            {
+                id: 2,
+                operator: "Comfort Travel",
+                type: "AC Semi-Sleeper",
+                departure: "10:30 AM",
+                arrival: "07:30 PM",
+                duration: "9h 00m",
+                price: 38,
+                rating: 4.2,
+                amenities: ["WiFi", "Charging Port", "Snacks"]
+            },
+            {
+                id: 3,
+                operator: "Royal Coach",
+                type: "Luxury AC",
+                departure: "11:45 PM",
+                arrival: "08:15 AM",
+                duration: "8h 30m",
+                price: 65,
+                rating: 4.8,
+                amenities: ["WiFi", "Charging Port", "Blanket", "Meals", "Entertainment"]
+            }
+        ];
+
+        // Set minimum date to today
+        document.getElementById('departureDate').min = new Date().toISOString().split('T')[0];
+
+        // Search form submission
+        document.getElementById('searchForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const fromCity = document.getElementById('fromCity').value;
+            const toCity = document.getElementById('toCity').value;
+            
+            if (fromCity === toCity) {
+                alert('Please select different departure and destination cities.');
+                return;
+            }
+            
+            bookingData.from = fromCity;
+            bookingData.to = toCity;
+            bookingData.date = document.getElementById('departureDate').value;
+            bookingData.passengers = parseInt(document.getElementById('passengers').value);
+            
+            showBusResults();
+            goToStep(2);
+        });
+
+        function showBusResults() {
+            const resultsContainer = document.getElementById('busResults');
+            resultsContainer.innerHTML = '';
+            
+            buses.forEach(bus => {
+                const busCard = document.createElement('div');
+                busCard.className = 'border rounded-lg p-6 hover:shadow-lg transition duration-300';
+                busCard.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="text-xl font-bold text-gray-800">${bus.operator}</h3>
+                                <div class="flex items-center">
+                                    <span class="text-yellow-500">★</span>
+                                    <span class="ml-1 text-sm text-gray-600">${bus.rating}</span>
+                                </div>
+                            </div>
+                            <p class="text-gray-600 mb-3">${bus.type}</p>
+                            
+                            <div class="grid grid-cols-3 gap-4 mb-4">
+                                <div>
+                                    <p class="text-sm text-gray-500">Departure</p>
+                                    <p class="font-bold">${bus.departure}</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-sm text-gray-500">Duration</p>
+                                    <p class="font-bold">${bus.duration}</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm text-gray-500">Arrival</p>
+                                    <p class="font-bold">${bus.arrival}</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex flex-wrap gap-2 mb-4">
+                                ${bus.amenities.map(amenity => `<span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">${amenity}</span>`).join('')}
+                            </div>
+                        </div>
+                        
+                        <div class="text-right ml-6">
+                            <p class="text-2xl font-bold text-green-600">$${bus.price}</p>
+                            <p class="text-sm text-gray-500 mb-4">per person</p>
+                            <button onclick="selectBus(${bus.id})" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition duration-300">
+                                Select Seats
+                            </button>
+                        </div>
+                    </div>
+                `;
+                resultsContainer.appendChild(busCard);
+            });
+        }
+
+        function selectBus(busId) {
+            selectedBus = buses.find(bus => bus.id === busId);
+            bookingData.bus = selectedBus;
+            generateSeatMap();
+            goToStep(3);
+        }
+
+        function generateSeatMap() {
+            const seatMap = document.getElementById('seatMap');
+            seatMap.innerHTML = '';
+            
+            // Generate 40 seats (10 rows x 4 seats)
+            const bookedSeats = [5, 12, 18, 23, 31, 37]; // Some pre-booked seats
+            
+            for (let i = 1; i <= 40; i++) {
+                const seat = document.createElement('div');
+                seat.className = 'seat w-8 h-8 rounded flex items-center justify-center text-xs font-bold';
+                seat.textContent = i;
+                seat.dataset.seatNumber = i;
+                
+                if (bookedSeats.includes(i)) {
+                    seat.classList.add('booked');
+                } else {
+                    seat.classList.add('available');
+                    seat.addEventListener('click', () => toggleSeat(i));
+                }
+                
+                seatMap.appendChild(seat);
+            }
+        }
+
+        function toggleSeat(seatNumber) {
+            const seat = document.querySelector(`[data-seat-number="${seatNumber}"]`);
+            
+            if (seat.classList.contains('selected')) {
+                seat.classList.remove('selected');
+                seat.classList.add('available');
+                selectedSeats = selectedSeats.filter(s => s !== seatNumber);
+            } else if (selectedSeats.length < bookingData.passengers) {
+                seat.classList.remove('available');
+                seat.classList.add('selected');
+                selectedSeats.push(seatNumber);
+            } else {
+                alert(`You can only select ${bookingData.passengers} seat(s).`);
+            }
+            
+            updateSeatSummary();
+        }
+
+        function updateSeatSummary() {
+            const selectedSeatsDiv = document.getElementById('selectedSeats');
+            const baseFareSpan = document.getElementById('baseFare');
+            const taxesSpan = document.getElementById('taxes');
+            const totalFareSpan = document.getElementById('totalFare');
+            const proceedBtn = document.getElementById('proceedToDetails');
+            
+            if (selectedSeats.length === 0) {
+                selectedSeatsDiv.innerHTML = '<p class="text-gray-600">No seats selected</p>';
+                baseFareSpan.textContent = '$0';
+                taxesSpan.textContent = '$0';
+                totalFareSpan.textContent = '$0';
+                proceedBtn.disabled = true;
+            } else {
+                selectedSeatsDiv.innerHTML = `
+                    <div>
+                        <p class="font-medium mb-2">Selected Seats:</p>
+                        <div class="flex flex-wrap gap-2">
+                            ${selectedSeats.map(seat => `<span class="bg-green-100 text-green-800 px-2 py-1 rounded text-sm">${seat}</span>`).join('')}
+                        </div>
+                    </div>
+                `;
+                
+                const baseFare = selectedSeats.length * selectedBus.price;
+                const taxes = Math.round(baseFare * 0.12);
+                const total = baseFare + taxes;
+                
+                baseFareSpan.textContent = `$${baseFare}`;
+                taxesSpan.textContent = `$${taxes}`;
+                totalFareSpan.textContent = `$${total}`;
+                
+                bookingData.selectedSeats = selectedSeats;
+                bookingData.totalAmount = total;
+                
+                proceedBtn.disabled = false;
+            }
+        }
+
+        function generatePassengerForms() {
+            const container = document.getElementById('passengerForms');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < selectedSeats.length; i++) {
+                const form = document.createElement('div');
+                form.className = 'bg-gray-50 p-6 rounded-lg';
+                form.innerHTML = `
+                    <h3 class="font-bold mb-4">Passenger ${i + 1} - Seat ${selectedSeats[i]}</h3>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">First Name</label>
+                            <input type="text" name="firstName${i}" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
+                            <input type="text" name="lastName${i}" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Age</label>
+                            <input type="number" name="age${i}" min="1" max="120" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Gender</label>
+                            <select name="gender${i}" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                                <option value="">Select Gender</option>
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(form);
+            }
+        }
+
+        document.getElementById('passengerForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const passengers = [];
+            for (let i = 0; i < selectedSeats.length; i++) {
+                passengers.push({
+                    firstName: document.querySelector(`[name="firstName${i}"]`).value,
+                    lastName: document.querySelector(`[name="lastName${i}"]`).value,
+                    age: document.querySelector(`[name="age${i}"]`).value,
+                    gender: document.querySelector(`[name="gender${i}"]`).value,
+                    seat: selectedSeats[i]
+                });
+            }
+            
+            bookingData.passengers = passengers;
+            bookingData.contactEmail = document.getElementById('contactEmail').value;
+            bookingData.contactPhone = document.getElementById('contactPhone').value;
+            
+            generateFinalSummary();
+            goToStep(5);
+        });
+
+        function generateFinalSummary() {
+            const summaryDiv = document.getElementById('finalSummary');
+            const totalSpan = document.getElementById('finalTotal');
+            
+            summaryDiv.innerHTML = `
+                <div class="space-y-2">
+                    <div><strong>Route:</strong> ${bookingData.from} → ${bookingData.to}</div>
+                    <div><strong>Date:</strong> ${new Date(bookingData.date).toLocaleDateString()}</div>
+                    <div><strong>Bus:</strong> ${bookingData.bus.operator} (${bookingData.bus.type})</div>
+                    <div><strong>Departure:</strong> ${bookingData.bus.departure}</div>
+                    <div><strong>Seats:</strong> ${bookingData.selectedSeats.join(', ')}</div>
+                    <div><strong>Passengers:</strong> ${bookingData.passengers.length}</div>
+                </div>
+            `;
+            
+            totalSpan.textContent = `$${bookingData.totalAmount}`;
+        }
+
+        function processPayment() {
+            // Simulate payment processing
+            const button = event.target;
+            button.disabled = true;
+            button.textContent = 'Processing...';
+            
+            setTimeout(() => {
+                bookingData.bookingId = 'BG' + Date.now();
+                bookingData.bookingDate = new Date().toISOString();
+                
+                generateBookingConfirmation();
+                goToStep(6);
+            }, 2000);
+        }
+
+        function generateBookingConfirmation() {
+            const confirmationDiv = document.getElementById('bookingConfirmation');
+            
+            confirmationDiv.innerHTML = `
+                <div class="space-y-2">
+                    <div><strong>Booking ID:</strong> ${bookingData.bookingId}</div>
+                    <div><strong>Route:</strong> ${bookingData.from} → ${bookingData.to}</div>
+                    <div><strong>Date:</strong> ${new Date(bookingData.date).toLocaleDateString()}</div>
+                    <div><strong>Bus:</strong> ${bookingData.bus.operator}</div>
+                    <div><strong>Departure:</strong> ${bookingData.bus.departure}</div>
+                    <div><strong>Seats:</strong> ${bookingData.selectedSeats.join(', ')}</div>
+                    <div><strong>Total Paid:</strong> $${bookingData.totalAmount}</div>
+                    <div><strong>Contact:</strong> ${bookingData.contactEmail}</div>
+                </div>
+            `;
+        }
+
+        function downloadTicket() {
+            // Create a simple text ticket
+            const ticketContent = `
+BusGo - Bus Ticket
+==================
+Booking ID: ${bookingData.bookingId}
+Route: ${bookingData.from} → ${bookingData.to}
+Date: ${new Date(bookingData.date).toLocaleDateString()}
+Bus: ${bookingData.bus.operator} (${bookingData.bus.type})
+Departure: ${bookingData.bus.departure}
+Seats: ${bookingData.selectedSeats.join(', ')}
+Passengers: ${bookingData.passengers.map(p => `${p.firstName} ${p.lastName} (Seat ${p.seat})`).join(', ')}
+Total Paid: $${bookingData.totalAmount}
+Contact: ${bookingData.contactEmail}
+
+Please arrive 30 minutes before departure.
+Have a safe journey!
+            `;
+            
+            const blob = new Blob([ticketContent], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `BusTicket_${bookingData.bookingId}.txt`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        function startNewBooking() {
+            // Reset all data
+            currentStep = 1;
+            selectedBus = null;
+            selectedSeats = [];
+            bookingData = {};
+            
+            // Reset form
+            document.getElementById('searchForm').reset();
+            
+            // Go back to step 1
+            goToStep(1);
+        }
+
+        function goToStep(step) {
+            // Hide all steps
+            document.querySelectorAll('[id$="Step"]').forEach(el => el.classList.add('hidden'));
+            
+            // Update step indicators
+            document.querySelectorAll('.step-indicator').forEach((indicator, index) => {
+                indicator.classList.remove('active', 'completed');
+                if (index + 1 < step) {
+                    indicator.classList.add('completed');
+                } else if (index + 1 === step) {
+                    indicator.classList.add('active');
+                } else {
+                    indicator.classList.add('bg-gray-300');
+                }
+            });
+            
+            // Show current step
+            currentStep = step;
+            switch(step) {
+                case 1:
+                    document.getElementById('searchStep').classList.remove('hidden');
+                    break;
+                case 2:
+                    document.getElementById('resultsStep').classList.remove('hidden');
+                    break;
+                case 3:
+                    document.getElementById('seatStep').classList.remove('hidden');
+                    break;
+                case 4:
+                    generatePassengerForms();
+                    document.getElementById('detailsStep').classList.remove('hidden');
+                    break;
+                case 5:
+                    document.getElementById('paymentStep').classList.remove('hidden');
+                    break;
+                case 6:
+                    document.getElementById('successStep').classList.remove('hidden');
+                    break;
+            }
+            
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96a8a5ed71ed9373',t:'MTc1NDQyMTU4OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
